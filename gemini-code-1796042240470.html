@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minhas Metas — Controle de Objetivos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: '#09090B',
+            surface: '#121215',
+            surfaceHover: '#18181C',
+            borderSubtle: '#222226',
+            accent: '#10B981',
+            accentHover: '#059669'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      -webkit-font-smoothing: antialiased;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090B; }
+    ::-webkit-scrollbar-thumb { background: #27272A; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-borderSubtle bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
+          <i data-lucide="target" class="w-5 h-5"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-base font-semibold tracking-tight text-zinc-100 leading-none truncate">Minhas Metas</h1>
+          <p id="sync-status-text" class="text-[11px] text-zinc-500 mt-1 truncate">Modo local (sem login)</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="auth-open-btn" onclick="openAuthModal()" class="px-2.5 sm:px-3 py-2 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-zinc-300 hover:text-white text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span id="auth-btn-label">Entrar / Conta</span>
+        </button>
+        <button onclick="exportData()" title="Exportar Backup (.json)" class="p-2 sm:px-2.5 sm:py-2 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">Exportar</span>
+        </button>
+        <label title="Importar Backup (.json)" class="cursor-pointer p-2 sm:px-2.5 sm:py-2 rounded-lg border border-borderSubtle bg-surface hover:bg-surfaceHover text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">Importar</span>
+          <input type="file" id="import-input" accept=".json" class="hidden" onchange="importData(event)" />
+        </label>
+        <button onclick="openGoalModal()" class="px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 transition-colors shadow-sm">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Nova Meta</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- KPI Summary Row -->
+    <section aria-label="Resumo Geral">
+      <div class="flex items-center justify-between mb-3">
+        <span id="kpi-context-label" class="text-xs font-medium uppercase tracking-wider text-zinc-500">Resumo Geral — Todas as Categorias</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-surface border border-borderSubtle rounded-xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium uppercase tracking-wider">
+            <span>Total Acumulado</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-total-saved" class="text-2xl sm:text-3xl font-bold text-zinc-100 tabular-nums">R$ 0,00</div>
+            <p id="kpi-remaining-text" class="text-xs text-zinc-500 mt-1 tabular-nums">Faltam R$ 0,00 para concluir</p>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium uppercase tracking-wider">
+            <span>Objetivo Total</span>
+            <i data-lucide="flag" class="w-4 h-4 text-zinc-400"></i>
+          </div>
+          <div class="mt-3">
+            <div id="kpi-total-target" class="text-2xl sm:text-3xl font-bold text-zinc-100 tabular-nums">R$ 0,00</div>
+            <p id="kpi-goals-count" class="text-xs text-zinc-500 mt-1">0 metas ativas</p>
+          </div>
+        </div>
+
+        <div class="bg-surface border border-borderSubtle rounded-xl p-5 flex flex-col justify-between">
+          <div class="flex items-center justify-between text-zinc-400 text-xs font-medium uppercase tracking-wider">
+            <span>Progresso Geral</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline justify-between">
+              <div id="kpi-overall-pct" class="text-2xl sm:text-3xl font-bold text-emerald-400 tabular-nums">0,0%</div>
+              <span id="kpi-completed-badge" class="text-xs text-zinc-500">0 concluídas</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-900 rounded-full overflow-hidden mt-2.5 border border-zinc-800/80">
+              <div id="kpi-overall-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Goals Section with Category Tabs & Grouping -->
+    <section>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div class="flex items-center gap-3">
+          <h2 class="text-base font-semibold text-zinc-100">Seus Objetivos</h2>
+          <button id="toggle-group-btn" onclick="toggleGroupByCategory()" class="px-2.5 py-1 rounded-md border border-borderSubtle bg-surface hover:bg-surfaceHover text-zinc-400 hover:text-zinc-200 text-xs font-medium flex items-center gap-1.5 transition-colors">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span id="toggle-group-label">Agrupar por categoria</span>
+          </button>
+        </div>
+        <span class="text-xs text-zinc-500">Clique em "+ Adicionar Valor" para registrar seus ganhos</span>
+      </div>
+
+      <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto pb-2 mb-4"></div>
+      <div id="goals-container"></div>
+    </section>
+
+    <!-- Recent Transactions Section -->
+    <section class="bg-surface border border-borderSubtle rounded-xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-borderSubtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-zinc-100">Extrato de Lançamentos</h2>
+          <p class="text-xs text-zinc-500 mt-0.5">Histórico detalhado de aportes e retiradas</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="filter-goal-select" onchange="renderTransactions()" class="bg-obsidian border border-borderSubtle text-zinc-300 text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500">
+            <option value="all">Todas as metas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-borderSubtle text-[11px] font-medium uppercase tracking-wider text-zinc-500 bg-obsidian/40">
+              <th class="py-3 px-5">Data</th>
+              <th class="py-3 px-5">Meta / Categoria</th>
+              <th class="py-3 px-5">Descrição</th>
+              <th class="py-3 px-5 text-right">Valor</th>
+              <th class="py-3 px-5 text-right w-16">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="transactions-tbody" class="divide-y divide-borderSubtle text-sm"></tbody>
+        </table>
+      </div>
+      <div id="empty-transactions" class="hidden py-10 text-center text-zinc-500 text-sm">
+        Nenhum lançamento registrado ainda.
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal 1: Nova / Editar Meta -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-surface border border-borderSubtle rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-4">
+        <h3 id="goal-modal-title" class="text-base font-semibold text-zinc-100">Nova Meta</h3>
+        <button onclick="closeGoalModal()" class="text-zinc-500 hover:text-zinc-300 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="goal-form" onsubmit="handleGoalSubmit(event)" class="space-y-4">
+        <input type="hidden" id="goal-id" />
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Nome do Objetivo</label>
+          <input type="text" id="goal-name" required placeholder="Ex: Comprar Moto, Reserva de Emergência..." class="w-full bg-obsidian border border-borderSubtle rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Valor Alvo (R$)</label>
+            <input type="number" id="goal-target" required min="1" step="0.01" placeholder="18000.00" class="w-full bg-obsidian border border-borderSubtle rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-emerald-500 tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1.5">Categoria</label>
+            <select id="goal-category" class="w-full bg-obsidian border border-borderSubtle rounded-lg px-3 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+              <option value="Moto">Moto</option>
+              <option value="Carro">Carro</option>
+              <option value="Eletrônicos">Eletrônicos</option>
+              <option value="Viagem">Viagem</option>
+              <option value="Reserva">Reserva</option>
+              <option value="Casa">Casa</option>
+              <option value="Estudos">Estudos</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="initial-amount-wrapper">
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Valor Inicial Já Guardado (opcional)</label>
+          <input type="number" id="goal-initial" min="0" step="0.01" placeholder="0.00" class="w-full bg-obsidian border border-borderSubtle rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-emerald-500 tabular-nums" />
+        </div>
+
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-medium text-zinc-400 flex items-center gap-1.5">
+              <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-400"></i>
+              <span>Link do Produto / Anúncio (opcional)</span>
+            </label>
+          </div>
+          <input type="url" id="goal-url" placeholder="https://www.webmotors.com.br/..." class="w-full bg-obsidian border border-borderSubtle rounded-lg px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-emerald-500" />
+          <p class="text-[11px] text-zinc-500 mt-1.5 leading-relaxed">
+            O link ficará <span class="text-amber-400/90 font-medium">bloqueado</span> no card e só será liberado para clique quando você atingir <span class="text-emerald-400 font-medium">100% do valor</span>.
+          </p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-borderSubtle">
+          <button type="button" onclick="closeGoalModal()" class="px-4 py-2 rounded-lg border border-borderSubtle text-zinc-400 hover:text-zinc-200 text-xs font-medium">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-zinc-950 font-semibold text-xs">Salvar Meta</button>
+        </div>
